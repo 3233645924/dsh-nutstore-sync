@@ -32,16 +32,17 @@ From a local checkout:
 plugin_manager({ action: "install_bundle", target: "D:/path/to/dsh-nutstore-sync" })
 ```
 
-From this repository, pin the commit (a bare branch name is not reproducible, because a
-plugin spec is copied into the profile's `package.json` and would silently follow future
-commits):
+From this repository, pin a released tag:
 
 ```
 plugin_manager({
   action: "install_bundle",
-  target: "github:3233645924/dsh-nutstore-sync#998248ce077903ced8b5e941e82e78910fcf729f",
+  target: "github:3233645924/dsh-nutstore-sync#v0.2.0",
 })
 ```
+
+A plugin spec is copied into the profile's `package.json`, so a branch name would silently
+follow future commits. Pin a tag or a 40-character commit instead.
 
 After installing, a restart is needed on profiles without HMR. Then either
 
