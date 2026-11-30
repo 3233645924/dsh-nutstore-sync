@@ -1,0 +1,46 @@
+{
+  "name": "dsh-nutstore-sync",
+  "version": "0.2.0",
+  "type": "module",
+  "description": "Keeps a DeepSeek Harness profile's configuration in step across machines through a WebDAV (Nutstore) folder, replaying every change through the configuration, bundle, workspace, and market services instead of copying files.",
+  "keywords": [
+    "dsh",
+    "dsh-bundle",
+    "deepseek-harness",
+    "webdav",
+    "nutstore",
+    "jianguoyun",
+    "config-sync"
+  ],
+  "license": "MIT",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "src",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "docs"
+  ],
+  "scripts": {
+    "test": "node test/selfcheck.mjs && node test/e2e.mjs"
+  },
+  "dependencies": {},
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  }
+}

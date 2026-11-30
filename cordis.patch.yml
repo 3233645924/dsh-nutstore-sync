@@ -1,0 +1,7 @@
+# Profile layer for dsh-nutstore-sync.
+#
+# The entry id must match the package name exactly and stay unique across the
+# profile; both are preflight requirements of the bundle check.
+- insert:
+    - id: dsh-nutstore-sync
+      name: dsh-nutstore-sync

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Nutstore config sync",
+    "description": "Keeps this profile's settings in step with your other computers through a Nutstore WebDAV folder. Use the nutstore_sync tool to inspect, upload, or download the synced configuration. Nothing leaves this machine until you run an upload, and credential values are never included.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "坚果云配置同步",
+    "description": "通过坚果云 WebDAV 目录把本配置档的设置同步到你的其他电脑。用 nutstore_sync 工具查看、上传或下载同步内容。在你主动上传之前不会有任何数据离开本机，凭据值也永远不会被包含。",
+    "detail": "docs/DETAIL.md"
+  }
+}
