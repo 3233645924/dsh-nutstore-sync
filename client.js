@@ -126,11 +126,22 @@ window.__ModuleLoader__.load({
 .ns-pre { margin:0; padding:10px; border-radius:var(--dsw-radius-md); background:var(--dsw-alias-interactive-bg-hover); font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:12px; line-height:1.5; max-height:320px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
 `
 
+    /**
+     * Paths that only read. Retrying one of these cannot repeat a write, so they
+     * are the only calls allowed to retry after a dropped connection.
+     */
+    const READ_ONLY = new Set(['/status', '/settings', '/plan'])
+
     /** One JSON round trip to the Host half. */
     async function call(path, payload) {
       const body = JSON.stringify(payload === undefined ? {} : payload)
+      // An idle page hands its next request to a socket the Host closed five
+      // seconds ago, and the request dies before reaching the Host. That is worth
+      // one retry for a read, but never for a write: a connection that fails after
+      // the Host already applied the change would apply it twice.
+      const attempts = READ_ONLY.has(path) ? 2 : 1
       let failure
-      for (let attempt = 0; attempt < 2; attempt += 1) {
+      for (let attempt = 0; attempt < attempts; attempt += 1) {
         try {
           const response = await fetch(`${ROUTE_PATH}${path}`, {
             method: 'POST',
@@ -142,18 +153,18 @@ window.__ModuleLoader__.load({
           if (parsed.ok !== true) throw new Error(parsed.error ?? `HTTP ${response.status}`)
           return parsed.result
         } catch (error) {
-          // The Host server closes idle sockets after five seconds. A page that sat idle
-          // longer hands the next request to one of those closed sockets, which fails
-          // before a single byte reaches the Host, so one retry on a fresh connection is
-          // safe even for a call that writes.
           const network = error?.name === 'TypeError' || !(error instanceof Error)
-          if (!network || attempt === 1) {
-            throw network
-              ? new Error('The Host did not answer this request. It may have restarted, or the connection had gone stale. Try again.')
-              : error
-          }
+          if (!network) throw error
           failure = error
-          await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)))
+          if (attempt + 1 < attempts) {
+            await new Promise((resolve) => setTimeout(resolve, 200))
+            continue
+          }
+          throw new Error(
+            READ_ONLY.has(path)
+              ? 'The Host did not answer this request. It may have restarted. Try again.'
+              : 'The Host did not answer, so this change may not have been applied. Refresh to see the current state, then retry if needed.',
+          )
         }
       }
       throw failure
