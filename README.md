@@ -37,7 +37,7 @@ From this repository, pin a released tag:
 ```
 plugin_manager({
   action: "install_bundle",
-  target: "github:3233645924/dsh-nutstore-sync#v0.2.0",
+  target: "github:3233645924/dsh-nutstore-sync#v0.2.1",
 })
 ```
 
@@ -100,6 +100,8 @@ so a mistaken apply can be walked back by pushing an earlier manifest.
   matching a credential-shaped field name are redacted as `<hidden>` as a second line of
   defence, and numeric settings are never redacted — a `maxTokens` count is not a secret.
 - **No plaintext fallback.** With encryption on and no passphrase, uploads fail closed.
+- **No downgrades.** A remote manifest is a snapshot that ages. When it names an older
+  version than this machine runs, the difference is reported and skipped, never applied.
 - **Loopback only.** The UI talks to the Host over a same-origin route that refuses
   cross-origin requests.
 

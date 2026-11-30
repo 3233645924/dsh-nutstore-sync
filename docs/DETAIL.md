@@ -67,6 +67,8 @@ render the four tabs below and talk to the Host over the loopback route
   settings survive the round trip.
 - `apply` writes a snapshot into the remote `history/` folder before touching
   local state, so the state it replaced stays recoverable.
+- A remote manifest that names an older version than this machine runs is
+  reported and skipped, so applying it can never roll a working package back.
 - Workspace paths are absolute and machine-specific, so they are reported as
   candidates and never written automatically.
 - Rows that depend on `!!js` expressions are left out of the comparison instead

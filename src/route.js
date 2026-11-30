@@ -15,6 +15,12 @@ export const MAX_BODY = 64 * 1024
 
 /**
  * Write one JSON payload.
+ *
+ * The connection is closed after every answer on purpose. The Host server drops
+ * idle sockets after five seconds, and a browser holding one of those sockets
+ * sends its next request into a connection that is already gone, which surfaces
+ * as "Failed to fetch" with no request ever reaching the Host. Closing on our
+ * own response keeps the page from ever holding one.
  * @param response - response to own.
  * @param status - HTTP status.
  * @param payload - value to serialize.
@@ -22,6 +28,7 @@ export const MAX_BODY = 64 * 1024
 export function sendJson(response, status, payload) {
   response.writeHead(status, {
     'cache-control': 'no-store',
+    connection: 'close',
     'content-type': 'application/json; charset=utf-8',
   })
   response.end(JSON.stringify(payload))

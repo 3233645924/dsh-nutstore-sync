@@ -26,6 +26,36 @@ function row(fields) {
   return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined))
 }
 
+/**
+ * Whether `candidate` names an older release than `current`.
+ *
+ * Versions here are semver-shaped but may carry prerelease tags
+ * (`0.2.2-rc.5`). Only the numeric core decides "older"; a prerelease of the
+ * same core is treated as older too, and anything unparseable counts as not
+ * older, because refusing a change on a version string that cannot be read
+ * would block a legitimate upgrade.
+ * @param candidate - version the remote manifest names.
+ * @param current - version this machine runs.
+ * @returns true when applying the candidate would move backwards.
+ */
+function isOlder(candidate, current) {
+  const parse = (value) => {
+    if (typeof value !== 'string') return undefined
+    const match = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/.exec(value.trim())
+    if (match === null) return undefined
+    return { core: [Number(match[1]), Number(match[2]), Number(match[3])], pre: match[4] }
+  }
+  const next = parse(candidate)
+  const now = parse(current)
+  if (next === undefined || now === undefined) return false
+  for (let index = 0; index < 3; index += 1) {
+    if (next.core[index] !== now.core[index]) return next.core[index] < now.core[index]
+  }
+  if (next.pre === undefined) return false
+  if (now.pre === undefined) return true
+  return next.pre < now.pre
+}
+
 /** Human-facing change list, ordered so the safest operation runs first. */
 export function plan(local, remote, options = {}) {
   const include = options.include ?? ['bundles', 'config', 'workspaces']
@@ -50,7 +80,17 @@ export function plan(local, remote, options = {}) {
         continue
       }
       const action = localVersion === undefined ? 'install' : 'version'
-      changes.push(row({ area: 'bundles', action, name, from: localVersion, to: remoteVersion, spec: remoteSpec }))
+      const rowFields = { area: 'bundles', action, name, from: localVersion, to: remoteVersion, spec: remoteSpec }
+      // "Apply remote" is meant to bring a second machine in line, not to roll
+      // this one back. A remote manifest is a snapshot that ages; when it names
+      // an older version than the live profile, applying it would downgrade a
+      // working package silently, so that row is reported and never executed.
+      if (action === 'version' && isOlder(remoteVersion, localVersion)) {
+        rowFields.action = 'downgrade-skipped'
+        changes.push(row(rowFields))
+        continue
+      }
+      changes.push(row(rowFields))
     }
     const localSelected = new Set(local.items.bundles?.selected ?? [])
     const remoteSelected = new Set(remote.items.bundles?.selected ?? [])
@@ -140,6 +180,17 @@ export async function applyChanges(services, changes, options = {}) {
     }
     try {
       if (change.area === 'bundles') {
+        // A downgrade row is a report, not an instruction: applying the older
+        // version the remote manifest names would undo an upgrade made here.
+        if (change.action === 'downgrade-skipped') {
+          skipped.push({
+            ...change,
+            applied: false,
+            reason: `${change.to} is older than ${change.from} here, so nothing was changed`,
+            hint: 'Upload from this machine first if the newer version should be shared.',
+          })
+          continue
+        }
         if (dryRun) {
           applied.push({ ...change, dryRun: true })
           continue

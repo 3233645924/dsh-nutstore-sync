@@ -1,6 +1,6 @@
 {
   "name": "dsh-nutstore-sync",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "Keeps a DeepSeek Harness profile's configuration in step across machines through a WebDAV (Nutstore) folder, replaying every change through the configuration, bundle, workspace, and market services instead of copying files.",
   "keywords": [

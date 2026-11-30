@@ -128,14 +128,35 @@ window.__ModuleLoader__.load({
 
     /** One JSON round trip to the Host half. */
     async function call(path, payload) {
-      const response = await fetch(`${ROUTE_PATH}${path}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(payload === undefined ? {} : payload),
-      })
-      const body = await response.json().catch(() => ({ ok: false, error: `HTTP ${response.status}` }))
-      if (body.ok !== true) throw new Error(body.error ?? `HTTP ${response.status}`)
-      return body.result
+      const body = JSON.stringify(payload === undefined ? {} : payload)
+      let failure
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const response = await fetch(`${ROUTE_PATH}${path}`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body,
+            cache: 'no-store',
+          })
+          const parsed = await response.json().catch(() => ({ ok: false, error: `HTTP ${response.status}` }))
+          if (parsed.ok !== true) throw new Error(parsed.error ?? `HTTP ${response.status}`)
+          return parsed.result
+        } catch (error) {
+          // The Host server closes idle sockets after five seconds. A page that sat idle
+          // longer hands the next request to one of those closed sockets, which fails
+          // before a single byte reaches the Host, so one retry on a fresh connection is
+          // safe even for a call that writes.
+          const network = error?.name === 'TypeError' || !(error instanceof Error)
+          if (!network || attempt === 1) {
+            throw network
+              ? new Error('The Host did not answer this request. It may have restarted, or the connection had gone stale. Try again.')
+              : error
+          }
+          failure = error
+          await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)))
+        }
+      }
+      throw failure
     }
 
     /** A labelled text input. */

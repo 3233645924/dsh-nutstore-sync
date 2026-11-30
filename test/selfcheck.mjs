@@ -9,9 +9,10 @@ import assert from 'node:assert/strict'
 
 import { isEnvelope, open as openSealed, seal } from '../src/crypto.js'
 import { WebDavClient } from '../src/webdav.js'
-import { plan, keepLocalSecrets } from '../src/apply.js'
+import { applyChanges, plan, keepLocalSecrets } from '../src/apply.js'
 import { REDACTED, collectConfig, hasExpression, redact } from '../src/collect.js'
 import { resolveConfig, DEFAULTS } from '../src/settings.js'
+import { sendJson } from '../src/route.js'
 
 let passed = 0
 let failed = 0
@@ -288,6 +289,56 @@ await check('the sync plugin never disables or replaces itself', () => {
   // Both differences collapse into one note instead of two complaints.
   assert.deepEqual(result.notes.map((row) => row.name), ['dsh-nutstore-sync'])
   assert.match(result.notes[0].reason, /0\.1\.0 here, 0\.2\.0 remote/)
+})
+
+// The page kept dying with "Failed to fetch" after sitting idle, which is the
+// signature of a browser handoff to a socket the Host had already closed. The
+// answer has to tell the browser not to keep the connection.
+await check('plan never reports a downgrade as an instruction', async () => {
+  const local = { items: { bundles: { packages: { alpha: { version: '1.1.0' } }, selected: [] } } }
+  const remote = { items: { bundles: { packages: { alpha: { version: '1.0.0', spec: 'alpha@1.0.0' } }, selected: [] } } }
+  const { changes } = plan(local, remote, { include: ['bundles'] })
+  assert.equal(changes.length, 1)
+  assert.equal(changes[0].action, 'downgrade-skipped')
+  assert.equal(changes[0].from, '1.1.0')
+  assert.equal(changes[0].to, '1.0.0')
+})
+
+await check('a downgrade row is skipped without touching the plugin manager', async () => {
+  const touched = []
+  const services = {
+    pluginManager: {
+      setBundleEnabled: async () => { touched.push('enabled'); return { application: 'applied' } },
+      installBundle: async () => { touched.push('installed'); return { application: 'applied' } },
+      listBundles: async () => [],
+    },
+    configEditor: {},
+    workspaceRegistry: {},
+  }
+  const change = { area: 'bundles', action: 'downgrade-skipped', name: 'alpha', from: '1.1.0', to: '1.0.0', spec: 'alpha@1.0.0' }
+  const result = await applyChanges(services, [change], {})
+  assert.equal(result.applied.length, 0)
+  assert.equal(result.skipped.length, 1)
+  assert.match(result.skipped[0].reason, /older than 1\.1\.0 here/)
+  assert.deepEqual(touched, [])
+})
+
+await check('an upgrade is still applied', async () => {
+  const local = { items: { bundles: { packages: { alpha: { version: '1.0.0' } }, selected: [] } } }
+  const remote = { items: { bundles: { packages: { alpha: { version: '1.1.0', spec: 'alpha@1.1.0' } }, selected: [] } } }
+  const { changes } = plan(local, remote, { include: ['bundles'] })
+  assert.equal(changes[0].action, 'version')
+})
+
+await check('the Host closes the connection after answering', async () => {
+  const written = { headers: undefined, body: '' }
+  const response = {
+    writeHead(status, headers) { written.status = status; written.headers = headers },
+    end(body) { written.body = body },
+  }
+  sendJson(response, 200, { ok: true })
+  assert.equal(written.headers.connection, 'close')
+  assert.equal(written.headers['content-type'], 'application/json; charset=utf-8')
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)
