@@ -32,12 +32,14 @@ From a local checkout:
 plugin_manager({ action: "install_bundle", target: "D:/path/to/dsh-nutstore-sync" })
 ```
 
-From a Git repository, pin a commit:
+From this repository, pin the commit (a bare branch name is not reproducible, because a
+plugin spec is copied into the profile's `package.json` and would silently follow future
+commits):
 
 ```
 plugin_manager({
   action: "install_bundle",
-  target: "github:you/dsh-nutstore-sync#<40-character-commit>",
+  target: "github:3233645924/dsh-nutstore-sync#998248ce077903ced8b5e941e82e78910fcf729f",
 })
 ```
 
