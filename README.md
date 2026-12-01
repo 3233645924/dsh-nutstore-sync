@@ -107,9 +107,15 @@ so a mistaken apply can be walked back by pushing an earlier manifest.
 
 ## Releasing
 
-The npm publish workflow is checked in at `docs/release-workflow.yml`. Move it to
-`.github/workflows/release.yml` with a token that carries the **workflow** scope,
-then push a `v*` tag to publish automatically.
+This bundle is distributed through git tags only; it is not published to npm. Cut a
+release by committing the change, then tagging it:
+
+```
+git tag v0.2.2 && git push origin main v0.2.2
+```
+
+Readers install the tag as shown under [Install](#install). Keep the tag pointing at a
+commit whose tests pass — the install example in this file must name a tag that exists.
 
 ## Limits worth knowing
 
