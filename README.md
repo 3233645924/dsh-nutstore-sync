@@ -37,7 +37,7 @@ From this repository, pin a released tag:
 ```
 plugin_manager({
   action: "install_bundle",
-  target: "github:3233645924/dsh-nutstore-sync#v0.2.1",
+  target: "github:3233645924/dsh-nutstore-sync#v0.2.2",
 })
 ```
 
