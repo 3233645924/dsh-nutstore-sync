@@ -105,6 +105,12 @@ so a mistaken apply can be walked back by pushing an earlier manifest.
 - **Loopback only.** The UI talks to the Host over a same-origin route that refuses
   cross-origin requests.
 
+## Releasing
+
+The npm publish workflow is checked in at `docs/release-workflow.yml`. Move it to
+`.github/workflows/release.yml` with a token that carries the **workflow** scope,
+then push a `v*` tag to publish automatically.
+
 ## Limits worth knowing
 
 - `cordis.patch.yml` rows that contain `!!js` expressions are read by `configEditor` as
